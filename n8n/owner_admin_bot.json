@@ -1,0 +1,203 @@
+{
+  "name": "Owner admin bot",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "c3f2e8a4-0001-4b1c-9c30-000000000001",
+      "name": "Owner bot message",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "c3f2e8a4-0001-4b1c-9c30-0000000000ff",
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "SELECT YOUR OWNER BOT CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Reads the owner's Telegram message and turns it into one command.\n// Messages from any other chat are dropped here, so nothing else runs for them.\nconst OWNER_CHAT_ID = 'OWNER_CHAT_ID'; // ← the owner's Telegram chat ID\n\nconst msg = $input.first().json.message || {};\nconst chatId = String(msg.chat?.id ?? '');\nif (chatId !== String(OWNER_CHAT_ID)) return [];\n\nconst HELP = [\n  '<b>أوامر المالك / Owner commands</b>',\n  '',\n  '<code>add 5 sauvage</code> / <code>اضف 5 sauvage</code> – add stock',\n  '<code>remove 2 asad</code> / <code>نقص 2 asad</code> – take stock off',\n  '<code>price asad 40</code> / <code>سعر asad 40</code> – set the price',\n  '<code>stock sauvage</code> / <code>مخزون sauvage</code> – check stock and price',\n  '<code>low</code> / <code>منخفض</code> – low-stock list',\n  '',\n  'Add the size if needed (<code>sauvage 100</code>). If the bot asks which one, answer <b>yes</b> or the list number.',\n].join('\\n');\n\nconst ACTIONS = {\n  add: 'add', '+': 'add', 'اضف': 'add', 'أضف': 'add', 'زيد': 'add',\n  remove: 'remove', minus: 'remove', '-': 'remove', 'نقص': 'remove', 'شيل': 'remove', 'ازل': 'remove', 'أزل': 'remove',\n  price: 'price', 'سعر': 'price',\n  stock: 'stock', check: 'stock', '?': 'stock', 'مخزون': 'stock', 'كم': 'stock',\n  low: 'low', 'منخفض': 'low', 'ناقص': 'low',\n  help: 'help', start: 'help', 'مساعدة': 'help',\n};\n\nconst text = String(msg.text || '')\n  .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))\n  .replace(/[,،]/g, ' ')\n  .trim();\nconst tokens = text.split(/\\s+/).filter(Boolean);\nconst head = (tokens.shift() || '').toLowerCase().replace(/^\\//, '').replace(/@\\w+$/, '');\nconst action = ACTIONS[head];\nconst isNum = (t) => /^\\$?\\d+(\\.\\d+)?\\$?$/.test(t);\nconst num = (t) => t.replace(/\\$/g, '');\n\nconst reply = (t) => [{ json: { chat_id: chatId, db: false, text: t } }];\n\n// Answer to \"Did you mean…?\" (yes) or \"Which one?\" (1, 2, …): run the remembered command.\nconst memory = $getWorkflowStaticData('global');\nmemory.pending = memory.pending || {};\nconst pending = memory.pending[chatId];\nconst YES = ['yes', 'y', 'ok', 'okay', 'نعم', 'ايوه', 'أيوه', 'اه', 'أكيد', 'تمام'];\nconst word = text.toLowerCase();\nif (pending && Date.now() - pending.at < 10 * 60 * 1000) {\n  let pick = null;\n  if (YES.includes(word) && pending.ids.length === 1) pick = pending.ids[0];\n  else if (/^[0-9]+$/.test(word) && Number(word) >= 1 && Number(word) <= pending.ids.length) pick = pending.ids[Number(word) - 1];\n  if (pick != null) {\n    delete memory.pending[chatId];\n    return [{ json: { chat_id: chatId, db: true, action: pending.action, query: '#' + pick, amount: pending.amount } }];\n  }\n}\nif (pending) delete memory.pending[chatId]; // any other message cancels it\nif (YES.includes(word) || /^[0-9]+$/.test(word)) return reply('لا يوجد أمر بانتظار التأكيد / Nothing is waiting for a yes. Send the command again.');\nif (!action || action === 'help') {\n  return reply((action ? '' : 'لم أفهم / I did not understand that.\\n\\n') + HELP);\n}\n\nlet amount = '';\nif (action === 'add' || action === 'remove') {\n  // quantity first (\"add 5 sauvage 100\"), else last (\"add sauvage 5\")\n  if (tokens.length && isNum(tokens[0])) amount = num(tokens.shift());\n  else if (tokens.length && isNum(tokens[tokens.length - 1])) amount = num(tokens.pop());\n} else if (action === 'price') {\n  if (tokens.length && isNum(tokens[tokens.length - 1])) amount = num(tokens.pop());\n}\nconst query = tokens.join(' ');\n\nreturn [{ json: { chat_id: chatId, db: true, action, query, amount } }];\n"
+      },
+      "id": "c3f2e8a4-0002-4b1c-9c30-000000000002",
+      "name": "Parse command",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "d1",
+              "leftValue": "={{ $json.db }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c3f2e8a4-0003-4b1c-9c30-000000000003",
+      "name": "Needs the database?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select public.owner_command($1, nullif($2, ''), nullif($3, '')::numeric) as result;",
+        "options": {
+          "queryReplacement": "={{ [$json.action, $json.query, $json.amount] }}"
+        }
+      },
+      "id": "c3f2e8a4-0004-4b1c-9c30-000000000004",
+      "name": "Run command",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        720,
+        -100
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "SELECT YOUR SUPABASE POSTGRES CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Turns owner_command()'s result into the reply (Arabic + English).\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst cmd = $('Parse command').first().json;\nlet r = $input.first().json.result;\nif (typeof r === 'string') r = JSON.parse(r);\nr = r || {};\nconst usd = (n) => '$' + Number(n || 0).toFixed(2).replace(/\\.00$/, '');\nconst label = (p) => `${esc(p.brand)} – ${esc(p.name)}${p.size_ml ? ` ${p.size_ml}ml` : ''} <code>#${p.id}</code>`;\nconst row = (p, i) => `${i == null ? '•' : (i + 1) + '.'} ${label(p)}: stock <b>${p.stock}</b>, ${usd(p.price)}${p.active === false ? ' (hidden)' : ''}`;\n\nlet text;\n// Remember the command so a reply of \"yes\" or \"1\", \"2\"… can finish it (see Parse command).\nconst remember = (matches) => {\n  const memory = $getWorkflowStaticData('global');\n  memory.pending = memory.pending || {};\n  memory.pending[cmd.chat_id] = { action: cmd.action, amount: cmd.amount, ids: (matches || []).map((m) => m.id), at: Date.now() };\n};\nif (r.ok) {\n  switch (r.action) {\n    case 'add':\n      text = `✅ أضيف / Added ${r.amount}\\n${label(r.product)}\\nStock: ${r.old_stock} → <b>${r.new_stock}</b>`; break;\n    case 'remove':\n      text = `✅ نقص / Removed ${r.amount}\\n${label(r.product)}\\nStock: ${r.old_stock} → <b>${r.new_stock}</b>`; break;\n    case 'price':\n      text = `✅ السعر / Price updated\\n${label(r.product)}\\n${usd(r.old_price)} → <b>${usd(r.new_price)}</b>`; break;\n    case 'stock':\n      text = ['<b>📦 المخزون / Stock</b>', ...(r.items || []).map((p) => row(p))].join('\\n'); break;\n    case 'low': {\n      const items = r.items || [];\n      text = items.length\n        ? ['<b>⚠️ مخزون منخفض / Low stock</b>', ...items.map((p) => `• ${esc(p.brand)} – ${esc(p.name)}${p.size_ml ? ` ${p.size_ml}ml` : ''} <code>#${p.product_id}</code>: <b>${p.stock}</b> (min ${p.threshold})`)].join('\\n')\n        : '✅ لا شيء منخفض / Nothing is low.';\n      break;\n    }\n    default: text = '✅ Done.';\n  }\n} else {\n  const q = esc(cmd.query);\n  switch (r.error) {\n    case 'not_found': text = `❓ لم أجد / Not found: <b>${q}</b>\\nTry the brand, part of the name, or <code>#id</code>.`; break;\n    case 'ambiguous':\n      text = ['❓ أي واحد؟ / Which one? Nothing was changed yet.', ...(r.matches || []).map((p, i) => row(p, i)), '',\n        'أرسل الرقم / Reply with the number (1, 2, …).'].join('\\n');\n      remember(r.matches);\n      break;\n    case 'size_not_found':\n      text = [`❓ لا يوجد هذا الحجم / Not in that size: <b>${q}</b>`, 'Sizes we have:', ...(r.matches || []).map((p, i) => row(p, i)), ''].join('\\n');\n      if (cmd.action === 'stock') text += '\\nAsk again with one of these sizes.';\n      else { text += '\\nأرسل الرقم / Reply with the number (1, 2, …) to use that one.'; remember(r.matches); }\n      break;\n    case 'confirm':\n      text = [`❓ هل تقصد / Did you mean ${label(r.matches?.[0] || {})}?`, 'Nothing was changed yet.', '', 'أرسل <b>نعم</b> / Reply <b>yes</b> to go ahead.'].join('\\n');\n      remember(r.matches);\n      break;\n    case 'not_enough_stock': text = `⚠️ المخزون غير كافٍ / Only ${r.product?.stock} in stock\\n${label(r.product)}\\nNothing was changed.`; break;\n    case 'bad_quantity': text = '⚠️ اكتب الكمية / Give a whole quantity, e.g. <code>add 5 sauvage</code>'; break;\n    case 'bad_price': text = '⚠️ اكتب السعر / Give the price, e.g. <code>price asad 40</code>'; break;\n    case 'missing_product': text = '⚠️ اكتب اسم العطر / Which perfume? e.g. <code>stock sauvage</code>'; break;\n    default: text = '⚠️ حدث خطأ / Something went wrong. Nothing was changed.';\n  }\n}\nreturn [{ json: { chat_id: cmd.chat_id, text } }];\n"
+      },
+      "id": "c3f2e8a4-0005-4b1c-9c30-000000000005",
+      "name": "Build reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "c3f2e8a4-0006-4b1c-9c30-000000000006",
+      "name": "Reply to owner",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1200,
+        0
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "SELECT YOUR OWNER BOT CREDENTIAL"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Owner bot message": {
+      "main": [
+        [
+          {
+            "node": "Parse command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse command": {
+      "main": [
+        [
+          {
+            "node": "Needs the database?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs the database?": {
+      "main": [
+        [
+          {
+            "node": "Run command",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply to owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run command": {
+      "main": [
+        [
+          {
+            "node": "Build reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build reply": {
+      "main": [
+        [
+          {
+            "node": "Reply to owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Beirut"
+  },
+  "active": false
+}

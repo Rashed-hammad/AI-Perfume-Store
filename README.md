@@ -63,6 +63,22 @@ Run [`supabase/low_stock_alert.sql`](supabase/low_stock_alert.sql) once in Supab
 ### Daily sales report (Telegram)
 Run [`supabase/stats_dashboard.sql`](supabase/stats_dashboard.sql) again in Supabase → **SQL Editor**. It adds `report_sales_summary(from, to)`, which calculates the same numbers as the Stats page; only the Postgres connection can call it, not the browser. In n8n, choose **Import from File** and pick [`n8n/daily_sales_report.json`](n8n/daily_sales_report.json). Pick the same Postgres and Telegram credentials as for the low-stock alert, replace `OWNER_CHAT_ID`, then turn the workflow on. Every day at 21:30 Beirut time it sends the owner one message in Arabic and English. The message gives today's revenue, orders (bot and shop), perfumes sold, average order and top 3 best sellers, plus how many orders are still pending. On a day with no sales it says so.
 
+### Owner admin bot (Telegram)
+The owner gets a **separate** Telegram bot for managing the shop, so the customer bot is not touched. Telegram allows one workflow per bot. Create the bot with **@BotFather** (`/newbot`) and add its token in n8n as a new Telegram credential. Run [`supabase/owner_admin.sql`](supabase/owner_admin.sql) once in Supabase → **SQL Editor**, after `low_stock_alert.sql`. It adds `owner_command()`, which only the Postgres connection can call. In n8n, import [`n8n/owner_admin_bot.json`](n8n/owner_admin_bot.json). Pick the owner bot's credential in **Owner bot message** and **Reply to owner**, and the Postgres credential in **Run command**. In **Parse command**, replace `OWNER_CHAT_ID` with the owner's chat ID; messages from any other chat are ignored. Then turn the workflow on.
+
+The owner can write in English or Arabic:
+
+| Command | Does |
+|---|---|
+| `add 5 sauvage` / `اضف 5 sauvage` | adds stock |
+| `remove 2 asad` / `نقص 2 asad` | takes stock off (never below 0) |
+| `price asad 40` / `سعر asad 40` | sets the price |
+| `stock sauvage` / `مخزون sauvage` | shows stock and price |
+| `low` / `منخفض` | lists low-stock perfumes |
+| `help` | lists the commands |
+
+Names can have typos and can include the size (`sauvage 100`). If a name matches more than one perfume, nothing changes; the bot lists them and the owner replies with the list number (`1`, `2`, …). If the name only matched through a typo, the bot asks "Did you mean …?" and the owner replies `yes` / `نعم`. The bot remembers the waiting command for 10 minutes, and any other message cancels it. `#id` (the number shown after each perfume) also works, e.g. `add 5 #12`. `remove` is for corrections; a sale made in the shop should still be recorded with **Sell in shop**, so it shows in Orders and Stats.
+
 ## 4. Run locally
 
 ```bash
