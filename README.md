@@ -57,6 +57,9 @@ Run [`supabase/settings_dashboard.sql`](supabase/settings_dashboard.sql) once in
 
 Run [`supabase/shop_sales.sql`](supabase/shop_sales.sql) once in Supabase → **SQL Editor**, then run `orders_dashboard.sql` and `stats_dashboard.sql` again so they know about shop sales. The **Sell in shop** button on the Products page records a sale made in the shop. Its price is filled in from the product and can be changed for a discount. The sale lowers stock and appears in Orders (as a **Shop sale**) and in Stats. It is saved as an order with `channel = 'shop'`, and bot orders have `channel = 'bot'`. If the owner records a sale by mistake, they can cancel it from Orders, which puts the stock back.
 
+### Low-stock alert (Telegram)
+Run [`supabase/low_stock_alert.sql`](supabase/low_stock_alert.sql) once in Supabase → **SQL Editor**. It adds `low_stock_report()`, which lists active perfumes whose stock is at or below their low-stock threshold. Only the database's Postgres connection can call it, not the browser. Then, in n8n, choose **Import from File** and pick [`n8n/low_stock_alert.json`](n8n/low_stock_alert.json). In **Low-stock perfumes**, pick the Supabase Postgres credential. In **Telegram owner**, pick the bot's Telegram credential and replace `OWNER_CHAT_ID` with the owner's chat ID. Then turn the workflow on. Every day at 09:00 Beirut time it sends the owner one message in Arabic and English, listing out-of-stock perfumes first. On days when nothing is low, it sends nothing.
+
 ## 4. Run locally
 
 ```bash

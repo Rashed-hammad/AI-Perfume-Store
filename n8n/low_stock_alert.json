@@ -1,0 +1,85 @@
+{
+  "name": "Low-stock alert (daily)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            { "field": "days", "daysInterval": 1, "triggerAtHour": 9, "triggerAtMinute": 0 }
+          ]
+        }
+      },
+      "id": "a1f0c6e2-0001-4d3b-9b10-000000000001",
+      "name": "Every day 09:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from public.low_stock_report();",
+        "options": {}
+      },
+      "id": "a1f0c6e2-0002-4d3b-9b10-000000000002",
+      "name": "Low-stock perfumes",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [240, 0],
+      "credentials": { "postgres": { "id": "", "name": "SELECT YOUR SUPABASE POSTGRES CREDENTIAL" } }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose" },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.product_id }}",
+              "rightValue": "",
+              "operator": { "type": "number", "operation": "exists", "singleValue": true }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1f0c6e2-0003-4d3b-9b10-000000000003",
+      "name": "Any low stock?",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2,
+      "position": [480, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Builds one Telegram message (Arabic + English) from all low-stock rows.\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst rows = $input.all().map((i) => i.json);\nconst out = rows.filter((r) => Number(r.stock) <= 0);\nconst low = rows.filter((r) => Number(r.stock) > 0);\nconst line = (r) => `• ${esc(r.brand)} – ${esc(r.name)}${r.size_ml ? ` ${r.size_ml}ml` : ''}: <b>${r.stock}</b> (min ${r.threshold})`;\n\nconst parts = ['<b>⚠️ تنبيه المخزون / Low-stock alert</b>'];\nif (out.length) parts.push('', `<b>نفد من المخزون / Out of stock (${out.length})</b>`, ...out.map(line));\nif (low.length) parts.push('', `<b>مخزون منخفض / Running low (${low.length})</b>`, ...low.map(line));\nparts.push('', 'أضف المخزون من لوحة التحكم / Add stock from the dashboard.');\n\nreturn [{ json: { text: parts.join('\\n') } }];"
+      },
+      "id": "a1f0c6e2-0004-4d3b-9b10-000000000004",
+      "name": "Build message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [720, 0]
+    },
+    {
+      "parameters": {
+        "chatId": "OWNER_CHAT_ID",
+        "text": "={{ $json.text }}",
+        "additionalFields": { "appendAttribution": false, "parse_mode": "HTML" }
+      },
+      "id": "a1f0c6e2-0005-4d3b-9b10-000000000005",
+      "name": "Telegram owner",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [960, 0],
+      "credentials": { "telegramApi": { "id": "", "name": "SELECT YOUR TELEGRAM BOT CREDENTIAL" } }
+    }
+  ],
+  "connections": {
+    "Every day 09:00": { "main": [[{ "node": "Low-stock perfumes", "type": "main", "index": 0 }]] },
+    "Low-stock perfumes": { "main": [[{ "node": "Any low stock?", "type": "main", "index": 0 }]] },
+    "Any low stock?": { "main": [[{ "node": "Build message", "type": "main", "index": 0 }]] },
+    "Build message": { "main": [[{ "node": "Telegram owner", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1", "timezone": "Asia/Beirut" },
+  "active": false
+}
