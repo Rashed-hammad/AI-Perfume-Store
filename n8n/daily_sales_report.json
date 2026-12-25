@@ -1,0 +1,62 @@
+{
+  "name": "Daily sales report",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            { "field": "days", "daysInterval": 1, "triggerAtHour": 21, "triggerAtMinute": 30 }
+          ]
+        }
+      },
+      "id": "b2e1d7f3-0001-4c2a-8a20-000000000001",
+      "name": "Every day 21:30",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Today in Beirut time, from midnight until now (same as the dashboard's Today).\nselect public.report_sales_summary(\n  (date_trunc('day', now() at time zone 'Asia/Beirut')) at time zone 'Asia/Beirut',\n  null\n) as summary,\nto_char(now() at time zone 'Asia/Beirut', 'YYYY-MM-DD') as day;",
+        "options": {}
+      },
+      "id": "b2e1d7f3-0002-4c2a-8a20-000000000002",
+      "name": "Today's sales",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [240, 0],
+      "credentials": { "postgres": { "id": "", "name": "SELECT YOUR SUPABASE POSTGRES CREDENTIAL" } }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Builds the owner's daily report (Arabic + English) from report_sales_summary().\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst row = $input.first().json;\nconst s = typeof row.summary === 'string' ? JSON.parse(row.summary) : (row.summary || {});\nconst usd = (n) => '$' + Number(n || 0).toFixed(2).replace(/\\.00$/, '');\nconst orders = Number(s.orders || 0);\nconst shop = Number(s.shop_orders || 0);\n\nconst parts = [`<b>📊 تقرير اليوم / Daily report – ${esc(row.day)}</b>`, ''];\nif (orders === 0) {\n  parts.push('لا مبيعات اليوم / No sales today.');\n} else {\n  parts.push(\n    `💰 الإيرادات / Revenue: <b>${usd(s.revenue)}</b>`,\n    `🧾 الطلبات / Orders: <b>${orders}</b> (bot ${orders - shop}, shop ${shop})`,\n    `🧴 العطور المباعة / Perfumes sold: <b>${s.items_sold || 0}</b>`,\n    `📈 متوسط الطلب / Average order: ${usd(s.avg_order)}`,\n  );\n  if (Number(s.cancelled || 0) > 0) parts.push(`❌ ملغاة / Cancelled: ${s.cancelled}`);\n  const best = (s.best_sellers || []).slice(0, 3);\n  if (best.length) {\n    parts.push('', '<b>الأكثر مبيعاً / Best sellers</b>');\n    best.forEach((b, i) => parts.push(`${i + 1}. ${esc(b.brand)} – ${esc(b.name)}${b.size_ml ? ` ${b.size_ml}ml` : ''}: ${b.qty} (${usd(b.revenue)})`));\n  }\n}\nif (Number(s.open_pending || 0) > 0) parts.push('', `⏳ طلبات بانتظار الشحن / Pending orders to ship: <b>${s.open_pending}</b>`);\n\nreturn [{ json: { text: parts.join('\\n') } }];"
+      },
+      "id": "b2e1d7f3-0003-4c2a-8a20-000000000003",
+      "name": "Build message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 0]
+    },
+    {
+      "parameters": {
+        "chatId": "OWNER_CHAT_ID",
+        "text": "={{ $json.text }}",
+        "additionalFields": { "appendAttribution": false, "parse_mode": "HTML" }
+      },
+      "id": "b2e1d7f3-0004-4c2a-8a20-000000000004",
+      "name": "Telegram owner",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [720, 0],
+      "credentials": { "telegramApi": { "id": "", "name": "SELECT YOUR TELEGRAM BOT CREDENTIAL" } }
+    }
+  ],
+  "connections": {
+    "Every day 21:30": { "main": [[{ "node": "Today's sales", "type": "main", "index": 0 }]] },
+    "Today's sales": { "main": [[{ "node": "Build message", "type": "main", "index": 0 }]] },
+    "Build message": { "main": [[{ "node": "Telegram owner", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1", "timezone": "Asia/Beirut" },
+  "active": false
+}

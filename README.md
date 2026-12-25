@@ -60,6 +60,9 @@ Run [`supabase/shop_sales.sql`](supabase/shop_sales.sql) once in Supabase → **
 ### Low-stock alert (Telegram)
 Run [`supabase/low_stock_alert.sql`](supabase/low_stock_alert.sql) once in Supabase → **SQL Editor**. It adds `low_stock_report()`, which lists active perfumes whose stock is at or below their low-stock threshold. Only the database's Postgres connection can call it, not the browser. Then, in n8n, choose **Import from File** and pick [`n8n/low_stock_alert.json`](n8n/low_stock_alert.json). In **Low-stock perfumes**, pick the Supabase Postgres credential. In **Telegram owner**, pick the bot's Telegram credential and replace `OWNER_CHAT_ID` with the owner's chat ID. Then turn the workflow on. Every day at 09:00 Beirut time it sends the owner one message in Arabic and English, listing out-of-stock perfumes first. On days when nothing is low, it sends nothing.
 
+### Daily sales report (Telegram)
+Run [`supabase/stats_dashboard.sql`](supabase/stats_dashboard.sql) again in Supabase → **SQL Editor**. It adds `report_sales_summary(from, to)`, which calculates the same numbers as the Stats page; only the Postgres connection can call it, not the browser. In n8n, choose **Import from File** and pick [`n8n/daily_sales_report.json`](n8n/daily_sales_report.json). Pick the same Postgres and Telegram credentials as for the low-stock alert, replace `OWNER_CHAT_ID`, then turn the workflow on. Every day at 21:30 Beirut time it sends the owner one message in Arabic and English. The message gives today's revenue, orders (bot and shop), perfumes sold, average order and top 3 best sellers, plus how many orders are still pending. On a day with no sales it says so.
+
 ## 4. Run locally
 
 ```bash

@@ -1,23 +1,21 @@
 -- Perfume shop – Owner Dashboard: Stats cards (board step 32)
 -- Run once in Supabase → SQL Editor. Safe to run again. Read-only: changes no data.
 --
--- admin_sales_summary(from, to) – admins only. Cancelled orders are left out of revenue and best sellers.
+-- report_sales_summary(from, to) – the numbers. Not callable from the browser or the API:
+--   only the database owner, i.e. n8n's Postgres connection (daily Telegram report, n8n/daily_sales_report.json).
+-- admin_sales_summary(from, to) – the same numbers for the dashboard's Stats page, admins only.
+-- Cancelled orders are left out of revenue and best sellers.
 -- from/to are optional (null = no limit). "to" is exclusive.
 
-create or replace function public.admin_sales_summary(p_from timestamptz default null, p_to timestamptz default null)
+create or replace function public.report_sales_summary(p_from timestamptz default null, p_to timestamptz default null)
 returns jsonb
 language plpgsql
 stable
-security definer
 set search_path = public
 as $$
 declare
   v jsonb;
 begin
-  if not exists (select 1 from public.admin_users where user_id = auth.uid()) then
-    raise exception 'not allowed' using errcode = '42501';
-  end if;
-
   with o as (
     select * from public.orders
     where (p_from is null or created_at >= p_from)
@@ -67,6 +65,24 @@ begin
   ) into v;
 
   return v;
+end;
+$$;
+
+revoke all on function public.report_sales_summary(timestamptz, timestamptz) from public, anon, authenticated;
+
+create or replace function public.admin_sales_summary(p_from timestamptz default null, p_to timestamptz default null)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+begin
+  if not exists (select 1 from public.admin_users where user_id = auth.uid()) then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+
+  return public.report_sales_summary(p_from, p_to);
 end;
 $$;
 
