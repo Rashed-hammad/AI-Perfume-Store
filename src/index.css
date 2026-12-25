@@ -1,0 +1,65 @@
+@import 'tailwindcss';
+
+/* Brand tokens – black & gold. Change these to re-skin the dashboard */
+@theme {
+  --font-en: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-ar: 'Cairo', ui-sans-serif, system-ui, sans-serif;
+
+  --color-bg: #0a0a0a;
+  --color-surface: #151412;
+  --color-ink: #f4ede0;
+  --color-muted: #a39a89;
+  --color-line: #2e2a24;
+
+  --color-gold: #c9a13b;
+  --color-gold-dark: #e0bb55; /* hover state – brighter on black */
+  --color-gold-soft: #2a2314;
+  --color-on-gold: #0a0a0a; /* text on gold buttons */
+
+  --color-ok: #4ade80;
+  --color-ok-soft: #10261a;
+  --color-warn: #fbbf24;
+  --color-warn-soft: #2b2210;
+  --color-danger: #f87171;
+  --color-danger-soft: #2e1515;
+
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 16px rgb(0 0 0 / 0.35);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    font-family: var(--font-ar);
+    background-color: var(--color-bg);
+    color: var(--color-ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+  html[lang='en'] {
+    font-family: var(--font-en);
+  }
+  body {
+    min-height: 100dvh;
+  }
+  /* Letter-spacing breaks Arabic letter joining */
+  html[lang='ar'] [class*='tracking-'] {
+    letter-spacing: normal;
+  }
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-toast-in {
+  animation: toast-in 0.18s ease-out;
+}

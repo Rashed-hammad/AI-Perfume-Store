@@ -1,0 +1,98 @@
+# Korkmaz Perfume – Owner Dashboard
+
+A small, mobile-first web dashboard for managing the perfumes that the Korkmaz Perfume AI sales agent (WhatsApp/Telegram bot) sells. It works in Arabic (right-to-left, default) and English.
+
+**v1 scope:** login and a Products page (list, search, filters, stock changes, add/edit perfume).
+
+Stack: Vite + React (JavaScript), Tailwind CSS v4, Supabase (`@supabase/supabase-js` v2).
+
+---
+
+## 1. Requirements
+
+- Node.js 20 or newer
+- The existing Supabase project, which already has the `products` and `admin_users` tables and the `admin_add_stock` function. The dashboard never changes the database schema.
+
+## 2. Setup
+
+```bash
+npm install
+cp .env.example .env.local
+```
+
+Open `.env.local` and fill in your project values:
+
+```
+VITE_SUPABASE_URL=https://YOUR-PROJECT.supabase.co
+VITE_SUPABASE_ANON_KEY=your-anon-or-publishable-key
+```
+
+You can find both values in **Supabase → Project Settings → API**.
+
+> Use only the **anon / publishable** key. Never put the `service_role` / secret key in this project. The browser can read everything in `VITE_*` variables.
+
+`.env.local` is in `.gitignore` and is never committed.
+
+## 3. Owner account
+
+1. In Supabase → **Authentication → Users**, create a user (email + password) for the owner.
+2. Add that user's id and email to the `admin_users` table.
+
+Any user who is not in `admin_users` can log in but sees "This account has no access to the dashboard".
+
+### Orders page
+
+Run [`supabase/orders_dashboard.sql`](supabase/orders_dashboard.sql) once in Supabase → **SQL Editor**. It allows the `shipped` and `delivered` statuses and adds two admin-only functions: `admin_list_orders` and `admin_set_order_status`. The owner can move an order between Pending, Shipped and Delivered. The owner can also cancel a Pending or Shipped order. Cancelling puts its items back in stock and can't be undone. Delivered orders can't be cancelled, and cancelled orders can't be changed.
+
+### Stats page
+
+Run [`supabase/stats_dashboard.sql`](supabase/stats_dashboard.sql) once in Supabase → **SQL Editor**. It adds the admin-only `admin_sales_summary(from, to)` function, which only reads data. The Stats page shows revenue, order count, average order, perfumes sold, orders by status and the top 5 best sellers, for today, the last 7 or 30 days, or all time. Cancelled orders are left out of revenue and best sellers.
+
+### Settings page
+
+Run [`supabase/settings_dashboard.sql`](supabase/settings_dashboard.sql) once in Supabase → **SQL Editor**. The owner can then change the delivery fee and the store info the bot gives customers: address, hours, phone, payment methods, delivery time, return policy and so on. A new delivery fee applies only to new orders. The currency can't be changed here.
+
+## 4. Run locally
+
+```bash
+npm run dev       # start the dev server (http://localhost:5173)
+npm run build     # production build into dist/
+npm run preview   # serve the production build locally
+```
+
+To test on your phone on the same Wi-Fi network, run `npm run dev -- --host` and open the "Network" URL it prints.
+
+## 5. Deploy to Vercel
+
+1. Push this project to a GitHub repository (make sure `.env.local` is **not** committed).
+2. In Vercel, click **Add New → Project** and import the repo.
+3. Framework preset: **Vite**. Build command: `npm run build`. Output directory: `dist`.
+4. In **Settings → Environment Variables**, add:
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
+5. Deploy. If you add or change environment variables later, redeploy so the new values are built into the app.
+6. In Supabase → **Authentication → URL Configuration**, set **Site URL** to your Vercel URL (for example `https://korkmaz-dashboard.vercel.app`).
+
+## 6. How stock works
+
+- Stock is **never** updated directly. The −1 / +1 buttons and the **Stock…** dialog all call the `admin_add_stock` database function, so they can't conflict with orders the bot is placing at the same moment.
+- After each change, the dashboard shows the stock value **returned by the database**.
+- In the edit form, stock is read-only. Initial stock can be set only when you add a new perfume.
+- Perfumes are never deleted. Turn **Active** off to hide a perfume from the bot. Hidden perfumes appear in the list only when **Show hidden** is on.
+
+## 7. Project structure
+
+```
+src/
+  main.jsx, App.jsx          // auth state → Login | NotAdmin | Products
+  index.css                  // Tailwind + brand colour tokens (@theme) + fonts
+  i18n.js                    // en/ar dictionaries, LanguageProvider, useT()
+  lib/supabase.js            // Supabase client, column list, error mapping
+  lib/productStatus.js       // out / low / in stock rule
+  hooks/useAuth.js           // session + admin check
+  hooks/useProducts.js       // load, insert, update, addStock
+  components/                // Header, ProductCard, ProductTable, modals, Toast…
+  pages/                     // Login, Products, NotAdmin
+```
+
+To change the brand colours, edit the `@theme` block in `src/index.css`.
