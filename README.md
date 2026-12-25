@@ -79,6 +79,11 @@ The owner can write in English or Arabic:
 
 Names can have typos and can include the size (`sauvage 100`). If a name matches more than one perfume, nothing changes; the bot lists them and the owner replies with the list number (`1`, `2`, …). If the name only matched through a typo, the bot asks "Did you mean …?" and the owner replies `yes` / `نعم`. The bot remembers the waiting command for 10 minutes, and any other message cancels it. `#id` (the number shown after each perfume) also works, e.g. `add 5 #12`. `remove` is for corrections; a sale made in the shop should still be recorded with **Sell in shop**, so it shows in Orders and Stats.
 
+### Review follow-up (Telegram)
+Run [`supabase/review_followup.sql`](supabase/review_followup.sql) once in Supabase → **SQL Editor**. It adds two columns to `orders` (`review_followup_at`, `review_followup_status`) and two functions that only the Postgres connection can call. In n8n, import [`n8n/review_followup.json`](n8n/review_followup.json). Pick the Postgres credential in **Customers to ask** and **Mark as asked**, and the **customer** bot's Telegram credential in **Send on Telegram**. The message has to come from the bot the customer talked to, not the owner bot. Then turn the workflow on.
+
+Every day at 12:00 Beirut time, it messages customers whose bot order was marked Delivered 3 to 10 days ago. The message is in Arabic and English and asks how they like the perfume they bought; their reply goes to the customer bot as usual. Each order is asked once, and a customer with several orders gets one message. Shop sales are skipped. Orders delivered more than 10 days ago are skipped, so old orders don't get a message the first time it runs. If Telegram can't deliver the message, the order is marked `failed` and not tried again. That happens when the customer uses WhatsApp or has blocked the bot. WhatsApp customers can't be messaged this way: after 24 hours WhatsApp only allows Meta-approved template messages.
+
 ## 4. Run locally
 
 ```bash
