@@ -13,7 +13,7 @@ const Orders = lazy(() => import('./pages/Orders.jsx'));
 const Stats = lazy(() => import('./pages/Stats.jsx'));
 const Settings = lazy(() => import('./pages/Settings.jsx'));
 
-const PAGE_KEY = 'korkmaz_page';
+const PAGE_KEY = 'shop_page';
 
 function usePage() {
   const [page, setPage] = useState(() => {

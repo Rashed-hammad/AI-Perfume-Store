@@ -1,4 +1,4 @@
--- Korkmaz Perfume – Owner Dashboard: record sales made in the shop
+-- Perfume shop – Owner Dashboard: record sales made in the shop
 -- Run once in Supabase → SQL Editor. Safe to run again.
 --
 -- 1. orders.channel = 'bot' (default, every existing order) or 'shop'.

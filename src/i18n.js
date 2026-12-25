@@ -1,7 +1,10 @@
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
+/** Shop name shown in the dashboard. Set VITE_SHOP_NAME per client deployment. */
+export const SHOP_NAME = import.meta.env.VITE_SHOP_NAME || 'Maison Oud';
+
 const en = {
-  'app.name': 'Korkmaz Perfume',
+  'app.name': SHOP_NAME,
   'app.subtitle': 'Dashboard',
   'lang.toggle': 'ع',
   'lang.toggleLabel': 'Switch to Arabic',
@@ -228,7 +231,7 @@ const en = {
 };
 
 const ar = {
-  'app.name': 'Korkmaz Perfume',
+  'app.name': SHOP_NAME,
   'app.subtitle': 'لوحة التحكم',
   'lang.toggle': 'EN',
   'lang.toggleLabel': 'Switch to English',
@@ -461,7 +464,7 @@ export const SCENT_FAMILIES = [
 ];
 export const GENDERS = ['men', 'women', 'unisex'];
 
-const STORAGE_KEY = 'korkmaz_lang';
+const STORAGE_KEY = 'shop_lang';
 
 function initialLang() {
   try {
@@ -482,6 +485,7 @@ export function LanguageProvider({ children }) {
     const html = document.documentElement;
     html.lang = lang;
     html.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    document.title = `${SHOP_NAME} – ${dictionaries[lang]['app.subtitle']}`;
     try {
       localStorage.setItem(STORAGE_KEY, lang);
     } catch {

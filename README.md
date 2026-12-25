@@ -1,6 +1,6 @@
-# Korkmaz Perfume – Owner Dashboard
+# Maison Oud – Owner Dashboard
 
-A small, mobile-first web dashboard for managing the perfumes that the Korkmaz Perfume AI sales agent (WhatsApp/Telegram bot) sells. It works in Arabic (right-to-left, default) and English.
+A small, mobile-first web dashboard for managing the perfumes that the Maison Oud AI sales agent (WhatsApp/Telegram bot) sells. It works in Arabic (right-to-left, default) and English.
 
 **v1 scope:** login and a Products page (list, search, filters, stock changes, add/edit perfume).
 
@@ -25,6 +25,7 @@ Open `.env.local` and fill in your project values:
 ```
 VITE_SUPABASE_URL=https://YOUR-PROJECT.supabase.co
 VITE_SUPABASE_ANON_KEY=your-anon-or-publishable-key
+VITE_SHOP_NAME=Maison Oud   # optional: shop name in the header and browser tab
 ```
 
 You can find both values in **Supabase → Project Settings → API**.
@@ -74,8 +75,9 @@ To test on your phone on the same Wi-Fi network, run `npm run dev -- --host` and
 4. In **Settings → Environment Variables**, add:
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_ANON_KEY`
+   - `VITE_SHOP_NAME` (optional, default "Maison Oud"): set a different name for each client deployment
 5. Deploy. If you add or change environment variables later, redeploy so the new values are built into the app.
-6. In Supabase → **Authentication → URL Configuration**, set **Site URL** to your Vercel URL (for example `https://korkmaz-dashboard.vercel.app`).
+6. In Supabase → **Authentication → URL Configuration**, set **Site URL** to your Vercel URL (for example `https://ai-perfume-store.vercel.app`).
 
 ## 6. How stock works
 

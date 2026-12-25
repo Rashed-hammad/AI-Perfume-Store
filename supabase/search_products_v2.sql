@@ -1,4 +1,4 @@
--- Korkmaz Perfume – bot search by scent notes (board step 18)
+-- Perfume shop – bot search by scent notes (board step 18)
 -- Run once in Supabase → SQL Editor. Safe to run again.
 --
 -- Replaces search_products() with the SAME parameters and SAME result columns, so the

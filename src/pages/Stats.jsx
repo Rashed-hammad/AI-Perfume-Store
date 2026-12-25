@@ -8,7 +8,7 @@ import Chip from '../components/Chip.jsx';
 import Spinner from '../components/Spinner.jsx';
 import { useToast } from '../components/Toast.jsx';
 
-const PERIOD_KEY = 'korkmaz_stats_period';
+const PERIOD_KEY = 'shop_stats_period';
 
 function initialPeriod() {
   try {

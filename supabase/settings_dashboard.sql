@@ -1,4 +1,4 @@
--- Korkmaz Perfume – Owner Dashboard: Settings (board step 32)
+-- Perfume shop – Owner Dashboard: Settings (board step 32)
 -- Run once in Supabase → SQL Editor. Safe to run again.
 --
 -- admin_get_store_settings()          – admins read the store_settings row.

@@ -1,4 +1,4 @@
--- Korkmaz Perfume – Owner Dashboard: Stats cards (board step 32)
+-- Perfume shop – Owner Dashboard: Stats cards (board step 32)
 -- Run once in Supabase → SQL Editor. Safe to run again. Read-only: changes no data.
 --
 -- admin_sales_summary(from, to) – admins only. Cancelled orders are left out of revenue and best sellers.

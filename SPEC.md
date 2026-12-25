@@ -1,4 +1,4 @@
-# Korkmaz Perfume – Owner Dashboard (v1) – Build Spec for Claude Code
+# Maison Oud – Owner Dashboard (v1) – Build Spec for Claude Code
 
 ## 0. How to use this file
 Put this file in the root of a new, empty project folder as `SPEC.md`, open Claude Code there and say:
@@ -7,7 +7,7 @@ Put this file in the root of a new, empty project folder as `SPEC.md`, open Clau
 ---
 
 ## 1. Goal
-A small, mobile-first web dashboard where the owner of **Korkmaz Perfume** (a perfume shop in Rashaya, Lebanon) can manage the perfumes that the store's AI sales agent (WhatsApp/Telegram bot) sells.
+A small, mobile-first web dashboard where the owner of **Maison Oud** (a perfume shop in Lebanon) can manage the perfumes that the store's AI sales agent (WhatsApp/Telegram bot) sells.
 
 **Version 1 scope: login + Products page only.**
 Out of scope for v1 (do NOT build): orders, customers, stats, settings, image upload, user management.
@@ -99,7 +99,7 @@ supabase.from('admin_users').select('user_id').eq('user_id', session.user.id).ma
 - After login, check `admin_users`. If the user is **not** an admin: show "This account has no access to the dashboard" and a Sign out button.
 
 ### 5.2 Header (all logged-in screens)
-- Store name "Korkmaz Perfume" + small subtitle "Dashboard" / "لوحة التحكم".
+- Store name "Maison Oud" + small subtitle "Dashboard" / "لوحة التحكم".
 - Language toggle **EN / ع**.
 - Sign out button.
 
@@ -152,7 +152,7 @@ supabase.from('admin_users').select('user_id').eq('user_id', session.user.id).ma
 - All UI text goes through `t()`. Perfume names/brands are shown as stored (not translated).
 - Arabic: set `<html dir="rtl" lang="ar">`, font **Cairo**; English: `dir="ltr" lang="en"`, font **Inter**.
 - Use Tailwind logical utilities (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`) so the layout mirrors correctly in RTL.
-- Remember the choice in `localStorage` (`korkmaz_lang`); default **Arabic**.
+- Remember the choice in `localStorage` (`shop_lang`); default **Arabic**.
 - Numbers and prices use Western digits in both languages (`$125.00`).
 - Gender labels: men/women/unisex → رجالي / نسائي / للجنسين. Stock badges: نفد من المخزون / مخزون قليل / متوفر.
 

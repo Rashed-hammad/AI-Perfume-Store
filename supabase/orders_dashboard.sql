@@ -1,4 +1,4 @@
--- Korkmaz Perfume – Owner Dashboard: Orders list + status (board step 31)
+-- Perfume shop – Owner Dashboard: Orders list + status (board step 31)
 -- Run once in Supabase → SQL Editor. Safe to run again.
 --
 -- What it does:
