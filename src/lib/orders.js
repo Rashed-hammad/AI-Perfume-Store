@@ -1,6 +1,6 @@
 /** Statuses the owner can pick. 'cancelled' is set only by the bot (cancel_order). */
 export const ORDER_FLOW = ['pending', 'shipped', 'delivered'];
-export const ORDER_FILTERS = ['all', 'pending', 'shipped', 'delivered', 'cancelled'];
+export const ORDER_FILTERS = ['all', 'pending', 'shipped', 'delivered', 'cancelled', 'shop'];
 
 const first = (obj, keys) => {
   if (!obj) return undefined;

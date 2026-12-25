@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useState } from 'react';
-import { GENDERS, useT } from '../i18n.js';
+import { Suspense, lazy, useCallback, useMemo, useState } from 'react';
+import { GENDERS, formatPrice, useT } from '../i18n.js';
 import { describeError } from '../lib/supabase.js';
 import { stockStatus } from '../lib/productStatus.js';
 import { useProducts } from '../hooks/useProducts.js';
@@ -10,6 +10,9 @@ import StockModal from '../components/StockModal.jsx';
 import ProductFormModal from '../components/ProductFormModal.jsx';
 import { useToast } from '../components/Toast.jsx';
 import Chip from '../components/Chip.jsx';
+import { shopSaleError } from '../lib/shopSale.js';
+// Loaded only when opened.
+const ShopSaleModal = lazy(() => import('../components/ShopSaleModal.jsx'));
 
 function Skeleton() {
   return (
@@ -34,7 +37,26 @@ function Skeleton() {
 export default function Products() {
   const t = useT();
   const toast = useToast();
-  const { products, loading, loaded, error, reload, addStock, insertProduct, updateProduct } = useProducts();
+  const { products, loading, loaded, error, reload, addStock, insertProduct, updateProduct, recordShopSale } =
+    useProducts();
+  const [saleOpen, setSaleOpen] = useState(false);
+
+  /** Returns true on success (the modal then closes). */
+  const confirmSale = useCallback(
+    async (items, notes) => {
+      try {
+        const res = await recordShopSale(items, notes);
+        toast.success(t('sale.done', { n: res.order_id, total: formatPrice(res.total) }));
+        setSaleOpen(false);
+        return true;
+      } catch (err) {
+        toast.error(shopSaleError(err, t, products));
+        if (err?.code === 'not_enough_stock') reload(); // someone (the bot) sold it meanwhile
+        return false;
+      }
+    },
+    [recordShopSale, toast, t, products, reload]
+  );
 
   const [query, setQuery] = useState('');
   const [gender, setGender] = useState('all');
@@ -174,10 +196,18 @@ export default function Products() {
           </button>
           <button
             type="button"
-            onClick={openAdd}
-            className="hidden min-h-11 rounded-xl bg-gold px-4 font-semibold whitespace-nowrap text-on-gold shadow-soft transition hover:bg-gold-dark sm:block"
+            onClick={() => setSaleOpen(true)}
+            disabled={!loaded}
+            className="hidden min-h-11 rounded-xl bg-gold px-4 font-semibold whitespace-nowrap text-on-gold shadow-soft transition hover:bg-gold-dark disabled:opacity-50 sm:block"
           >
-            {t('products.add')}
+            <span>{t('sale.open')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={openAdd}
+            className="hidden min-h-11 rounded-xl border border-gold px-4 font-semibold whitespace-nowrap text-gold shadow-soft transition hover:bg-gold-soft sm:block"
+          >
+            <span>{t('products.add')}</span>
           </button>
         </div>
 
@@ -282,15 +312,33 @@ export default function Products() {
         />
       )}
 
-      {/* Floating add button on phones */}
-      <button
-        type="button"
-        onClick={openAdd}
-        className="fixed inset-x-4 bottom-4 z-20 min-h-12 rounded-2xl bg-gold px-4 font-semibold text-on-gold shadow-lg transition hover:bg-gold-dark sm:hidden"
+      {saleOpen && (
+        <Suspense fallback={null}>
+          <ShopSaleModal products={products} onClose={() => setSaleOpen(false)} onConfirm={confirmSale} />
+        </Suspense>
+      )}
+
+      {/* Floating buttons on phones */}
+      <div
+        className="fixed inset-x-4 bottom-4 z-20 flex gap-2 sm:hidden"
         style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
       >
-        {t('products.add')}
-      </button>
+        <button
+          type="button"
+          onClick={() => setSaleOpen(true)}
+          disabled={!loaded}
+          className="min-h-12 flex-1 rounded-2xl bg-gold px-4 font-semibold text-on-gold shadow-lg transition hover:bg-gold-dark disabled:opacity-50"
+        >
+          <span>{t('sale.open')}</span>
+        </button>
+        <button
+          type="button"
+          onClick={openAdd}
+          className="min-h-12 rounded-2xl border border-gold bg-surface px-4 font-semibold text-gold shadow-lg transition hover:bg-gold-soft"
+        >
+          <span>{t('products.add')}</span>
+        </button>
+      </div>
     </main>
   );
 }

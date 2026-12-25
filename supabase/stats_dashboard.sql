@@ -53,6 +53,9 @@ begin
     'cancelled',     (select count(*) from o where status::text = 'cancelled'),
     'revenue',       (select coalesce(sum(total), 0) from live),
     'delivery_fees', (select coalesce(sum(delivery_fee), 0) from live),
+    -- Sales recorded in the shop (orders.channel = 'shop', see shop_sales.sql)
+    'shop_orders',   (select count(*) from live l where coalesce(to_jsonb(l) ->> 'channel', 'bot') = 'shop'),
+    'shop_revenue',  (select coalesce(sum(total), 0) from live l where coalesce(to_jsonb(l) ->> 'channel', 'bot') = 'shop'),
     'avg_order',     (select coalesce(round(avg(total), 2), 0) from live),
     'items_sold',    (select coalesce(sum(qty), 0) from items),
     'by_status',     (select coalesce(jsonb_object_agg(s, n), '{}'::jsonb)

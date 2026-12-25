@@ -52,6 +52,10 @@ Run [`supabase/stats_dashboard.sql`](supabase/stats_dashboard.sql) once in Supab
 
 Run [`supabase/settings_dashboard.sql`](supabase/settings_dashboard.sql) once in Supabase → **SQL Editor**. The owner can then change the delivery fee and the store info the bot gives customers: address, hours, phone, payment methods, delivery time, return policy and so on. A new delivery fee applies only to new orders. The currency can't be changed here.
 
+### Shop sales
+
+Run [`supabase/shop_sales.sql`](supabase/shop_sales.sql) once in Supabase → **SQL Editor**, then run `orders_dashboard.sql` and `stats_dashboard.sql` again so they know about shop sales. The **Sell in shop** button on the Products page records a sale made in the shop. Its price is filled in from the product and can be changed for a discount. The sale lowers stock and appears in Orders (as a **Shop sale**) and in Stats. It is saved as an order with `channel = 'shop'`, and bot orders have `channel = 'bot'`. If the owner records a sale by mistake, they can cancel it from Orders, which puts the stock back.
+
 ## 4. Run locally
 
 ```bash

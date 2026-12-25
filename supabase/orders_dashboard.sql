@@ -6,6 +6,8 @@
 --   2. admin_list_orders()               – admins read orders with customer + items.
 --   3. admin_set_order_status(id, s)     – admins move an order between pending / shipped / delivered,
 --                                          or cancel it (pending/shipped only; stock is returned; final).
+--                                          Shop sales (channel 'shop', see shop_sales.sql) can only be
+--                                          cancelled, also when delivered, to undo a mistake.
 -- Orders stay closed to the browser otherwise (no direct select/update on the tables).
 
 -- 1. Allowed statuses -------------------------------------------------------
@@ -98,6 +100,7 @@ set search_path = public
 as $$
 declare
   v_current  text;
+  v_channel  text;
   v_row      jsonb;
   v_item     record;
   v_returned int := 0;
@@ -111,7 +114,9 @@ begin
   end if;
 
   -- Lock the row so the bot's cancel_order() can't change it at the same moment.
-  select status::text into v_current from public.orders where id = p_order_id for update;
+  select o.status::text, coalesce(to_jsonb(o) ->> 'channel', 'bot')
+    into v_current, v_channel
+  from public.orders o where o.id = p_order_id for update;
   if not found then
     return jsonb_build_object('success', false, 'error', 'order_not_found');
   end if;
@@ -119,10 +124,14 @@ begin
     -- Cancelled is final: its stock was already returned.
     return jsonb_build_object('success', false, 'error', 'order_cancelled', 'status', v_current);
   end if;
+  -- Shop sales are completed on the spot: they can only be cancelled (to fix a mistake).
+  if v_channel = 'shop' and p_status <> 'cancelled' then
+    return jsonb_build_object('success', false, 'error', 'shop_sale', 'status', v_current);
+  end if;
 
   if p_status = 'cancelled' then
-    -- Delivered orders are with the customer; handle those as a return instead.
-    if v_current = 'delivered' then
+    -- Delivered bot orders are with the customer; handle those as a return instead.
+    if v_current = 'delivered' and v_channel <> 'shop' then
       return jsonb_build_object('success', false, 'error', 'cannot_cancel_delivered', 'status', v_current);
     end if;
 

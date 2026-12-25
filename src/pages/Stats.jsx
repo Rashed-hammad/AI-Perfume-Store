@@ -130,9 +130,21 @@ export default function Stats({ onOpenOrders }) {
               accent
               label={t('stats.revenue')}
               value={formatPrice(s.revenue)}
-              hint={t('stats.revenueHint', { fees: formatPrice(s.delivery_fees) })}
+              hint={
+                s.shop_revenue == null
+                  ? t('stats.revenueHint', { fees: formatPrice(s.delivery_fees) })
+                  : t('stats.revenueSplit', { shop: formatPrice(s.shop_revenue), fees: formatPrice(s.delivery_fees) })
+              }
             />
-            <StatCard label={t('stats.orders')} value={s.orders ?? 0} hint={t('stats.ordersHint', { n: s.cancelled ?? 0 })} />
+            <StatCard
+              label={t('stats.orders')}
+              value={s.orders ?? 0}
+              hint={
+                s.shop_orders == null
+                  ? t('stats.ordersHint', { n: s.cancelled ?? 0 })
+                  : t('stats.ordersSplit', { shop: s.shop_orders, n: s.cancelled ?? 0 })
+              }
+            />
             <StatCard label={t('stats.avgOrder')} value={formatPrice(s.avg_order)} />
             <StatCard label={t('stats.itemsSold')} value={s.items_sold ?? 0} />
           </div>

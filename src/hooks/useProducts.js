@@ -76,5 +76,27 @@ export function useProducts() {
     [replaceRow]
   );
 
-  return { products, loading, loaded, error, reload: load, addStock, insertProduct, updateProduct };
+  /**
+   * Records a sale made in the shop: items = [{ product_id, qty, unit_price }].
+   * Applies the stock values returned by the database.
+   */
+  const recordShopSale = useCallback(async (items, notes) => {
+    const { data, error: err } = await supabase.rpc('admin_record_shop_sale', {
+      p_items: items,
+      p_notes: notes || null,
+    });
+    if (err) throw err;
+    if (!data || data.success !== true) {
+      const e = new Error(data?.error || 'Sale failed');
+      e.code = data?.error;
+      e.productId = data?.product_id;
+      e.stock = data?.stock;
+      throw e;
+    }
+    const stocks = new Map((data.stocks ?? []).map((s) => [s.product_id, Number(s.stock)]));
+    setProducts((list) => list.map((p) => (stocks.has(p.id) ? { ...p, stock: stocks.get(p.id) } : p)));
+    return data;
+  }, []);
+
+  return { products, loading, loaded, error, reload: load, addStock, insertProduct, updateProduct, recordShopSale };
 }

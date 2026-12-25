@@ -21,6 +21,7 @@ export default function OrderCard({ order, busy, onStatus }) {
   const phone = customerPhone(order);
   const items = Array.isArray(order.items) ? order.items : [];
   const cancelled = order.status === 'cancelled';
+  const shop = order.channel === 'shop';
   const known = ORDER_FLOW.includes(order.status);
   // Delivered orders can't be cancelled (that would be a return).
   const options = order.status === 'delivered' ? ORDER_FLOW : [...ORDER_FLOW, 'cancelled'];
@@ -41,7 +42,12 @@ export default function OrderCard({ order, busy, onStatus }) {
                 {phone}
               </a>
             )}
-            {!name && !phone && <span className="text-muted">{t('order.noCustomer')}</span>}
+            {shop && (
+              <span className="me-2 inline-flex items-center rounded-full border border-gold/50 px-2 py-0.5 text-xs font-semibold text-gold">
+                {t('order.shopSale')}
+              </span>
+            )}
+            {!name && !phone && !shop && <span className="text-muted">{t('order.noCustomer')}</span>}
           </p>
         </div>
         <OrderStatusBadge status={order.status} />
@@ -69,10 +75,12 @@ export default function OrderCard({ order, busy, onStatus }) {
           <span>{t('order.subtotal')}</span>
           <span className="tabular-nums">{formatPrice(order.subtotal)}</span>
         </div>
-        <div className="flex justify-between gap-3 text-muted">
-          <span>{t('order.delivery')}</span>
-          <span className="tabular-nums">{formatPrice(order.delivery_fee)}</span>
-        </div>
+        {!shop && (
+          <div className="flex justify-between gap-3 text-muted">
+            <span>{t('order.delivery')}</span>
+            <span className="tabular-nums">{formatPrice(order.delivery_fee)}</span>
+          </div>
+        )}
         <div className="flex justify-between gap-3 font-semibold text-ink">
           <span>{t('order.total')}</span>
           <span className="tabular-nums">{formatPrice(order.total)}</span>
@@ -80,7 +88,9 @@ export default function OrderCard({ order, busy, onStatus }) {
       </div>
 
       <p className="mt-3 text-sm text-muted">
-        {isPickup(order) ? (
+        {shop ? (
+          t('order.soldInShop')
+        ) : isPickup(order) ? (
           t('order.pickup')
         ) : (
           <>
@@ -93,6 +103,16 @@ export default function OrderCard({ order, busy, onStatus }) {
       <div className="mt-4">
         {cancelled ? (
           <p className="text-sm text-muted">{t('order.cancelledFinal')}</p>
+        ) : shop ? (
+          <button
+            type="button"
+            onClick={() => onStatus(order, 'cancelled')}
+            disabled={busy}
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-danger/50 px-4 text-sm font-semibold text-danger hover:bg-danger-soft disabled:opacity-50"
+          >
+            {busy && <Spinner className="size-4" />}
+            <span>{t('order.cancelSale')}</span>
+          </button>
         ) : (
           <>
             <label htmlFor={selectId} className="mb-1 block text-xs font-medium text-muted">

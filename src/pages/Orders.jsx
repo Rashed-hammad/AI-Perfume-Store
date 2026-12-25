@@ -38,7 +38,7 @@ function orderError(err, t) {
   if (err?.code === 'order_not_found') return t('orders.err.notFound');
   if (err?.code === 'cannot_cancel_delivered') return t('orders.err.delivered');
   // The page offers a status the database function doesn't know → old SQL still installed.
-  if (err?.code === 'invalid_status') return t('orders.err.outdatedSql');
+  if (err?.code === 'invalid_status' || err?.code === 'shop_sale') return t('orders.err.outdatedSql');
   return describeError(err, t);
 }
 
@@ -52,15 +52,18 @@ export default function Orders() {
   const [busyIds, setBusyIds] = useState(() => new Set());
 
   const counts = useMemo(() => {
-    const c = { all: orders.length, pending: 0, shipped: 0, delivered: 0, cancelled: 0 };
-    for (const o of orders) if (o.status in c) c[o.status]++;
+    const c = { all: orders.length, pending: 0, shipped: 0, delivered: 0, cancelled: 0, shop: 0 };
+    for (const o of orders) {
+      if (o.status in c) c[o.status]++;
+      if (o.channel === 'shop') c.shop++;
+    }
     return c;
   }, [orders]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase().replace(/^#/, '');
     return orders.filter((o) => {
-      if (filter !== 'all' && o.status !== filter) return false;
+      if (filter === 'shop' ? o.channel !== 'shop' : filter !== 'all' && o.status !== filter) return false;
       if (q && !searchText(o).includes(q)) return false;
       return true;
     });
@@ -162,7 +165,7 @@ export default function Orders() {
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
           {ORDER_FILTERS.map((f) => (
             <Chip key={f} active={filter === f} onClick={() => setFilter(f)}>
-              <span>{f === 'all' ? t('products.filter.all') : t(`order.status.${f}`)}</span>
+              <span>{f === 'all' ? t('products.filter.all') : f === 'shop' ? t('order.shopSales') : t(`order.status.${f}`)}</span>
               {loaded && <span className="ms-1.5 opacity-70">{counts[f]}</span>}
             </Chip>
           ))}
@@ -213,7 +216,7 @@ export default function Orders() {
 
       <Modal
         open={Boolean(cancelTarget)}
-        title={cancelTarget ? t('orders.cancelTitle', { n: cancelTarget.id }) : ''}
+        title={cancelTarget ? t(cancelTarget.channel === 'shop' ? 'orders.cancelSaleTitle' : 'orders.cancelTitle', { n: cancelTarget.id }) : ''}
         onClose={() => setCancelTarget(null)}
         busy={cancelling}
         footer={
@@ -251,7 +254,7 @@ export default function Orders() {
                 );
               })}
             </ul>
-            <p className="text-muted">{t('orders.cancelNoUndo')}</p>
+            <p className="text-muted">{t(cancelTarget.channel === 'shop' ? 'orders.cancelSaleNoUndo' : 'orders.cancelNoUndo')}</p>
           </div>
         )}
       </Modal>
