@@ -1,6 +1,14 @@
 /** Statuses the owner can pick. 'cancelled' is set only by the bot (cancel_order). */
 export const ORDER_FLOW = ['pending', 'shipped', 'delivered'];
-export const ORDER_FILTERS = ['all', 'pending', 'shipped', 'delivered', 'cancelled', 'shop'];
+export const ORDER_FILTERS = ['all', 'pending', 'shipped', 'delivered', 'sold', 'cancelled'];
+
+/**
+ * Status as the owner sees it. A shop sale is stored as 'delivered' (a completed sale,
+ * so the bot, cancel rules and stats keep working) but is shown as 'sold' (Sold in shop).
+ */
+export function displayStatus(order) {
+  return order.channel === 'shop' && order.status === 'delivered' ? 'sold' : order.status;
+}
 
 const first = (obj, keys) => {
   if (!obj) return undefined;

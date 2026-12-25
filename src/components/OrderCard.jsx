@@ -1,5 +1,5 @@
 import { formatPrice, useLanguage } from '../i18n.js';
-import { ORDER_FLOW, customerName, customerPhone, formatDate, isPickup, itemInfo } from '../lib/orders.js';
+import { ORDER_FLOW, customerName, customerPhone, displayStatus, formatDate, isPickup, itemInfo } from '../lib/orders.js';
 import Spinner from './Spinner.jsx';
 
 const pill = 'inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold';
@@ -7,6 +7,7 @@ const STATUS_CLS = {
   pending: 'bg-warn-soft text-warn',
   shipped: 'bg-gold-soft text-gold-dark',
   delivered: 'bg-ok-soft text-ok',
+  sold: 'bg-gold text-on-gold',
   cancelled: 'bg-danger-soft text-danger',
 };
 
@@ -42,7 +43,7 @@ export default function OrderCard({ order, busy, onStatus }) {
                 {phone}
               </a>
             )}
-            {shop && (
+            {shop && cancelled && (
               <span className="me-2 inline-flex items-center rounded-full border border-gold/50 px-2 py-0.5 text-xs font-semibold text-gold">
                 {t('order.shopSale')}
               </span>
@@ -50,7 +51,7 @@ export default function OrderCard({ order, busy, onStatus }) {
             {!name && !phone && !shop && <span className="text-muted">{t('order.noCustomer')}</span>}
           </p>
         </div>
-        <OrderStatusBadge status={order.status} />
+        <OrderStatusBadge status={displayStatus(order)} />
       </div>
 
       {items.length > 0 && (

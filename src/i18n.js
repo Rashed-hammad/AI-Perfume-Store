@@ -168,7 +168,6 @@ const en = {
   'sale.err.price': 'Check the prices',
   'sale.setupMissing': 'Shop sales are not set up yet. Run supabase/shop_sales.sql in Supabase.',
   'order.shopSale': 'Shop sale',
-  'order.shopSales': 'Shop sales',
   'order.soldInShop': 'Sold in the shop',
   'order.cancelSale': 'Cancel sale (mistake)',
   'orders.cancelSaleTitle': 'Cancel shop sale #{n}?',
@@ -218,6 +217,7 @@ const en = {
   'order.status.pending': 'Pending',
   'order.status.shipped': 'Shipped',
   'order.status.delivered': 'Delivered',
+  'order.status.sold': 'Sold in shop',
   'order.status.cancelled': 'Cancelled',
   'order.status.confirmed': 'Confirmed',
 
@@ -395,7 +395,6 @@ const ar = {
   'sale.err.price': 'تحقق من الأسعار',
   'sale.setupMissing': 'البيع في المحل غير مُعدّ بعد. شغّل الملف supabase/shop_sales.sql في Supabase.',
   'order.shopSale': 'بيع في المحل',
-  'order.shopSales': 'مبيعات المحل',
   'order.soldInShop': 'بيع في المحل',
   'order.cancelSale': 'إلغاء البيع (خطأ)',
   'orders.cancelSaleTitle': 'إلغاء بيع المحل #{n}؟',
@@ -445,6 +444,7 @@ const ar = {
   'order.status.pending': 'قيد الانتظار',
   'order.status.shipped': 'تم الشحن',
   'order.status.delivered': 'تم التسليم',
+  'order.status.sold': 'بيع في المحل',
   'order.status.cancelled': 'ملغى',
   'order.status.confirmed': 'مؤكد',
 

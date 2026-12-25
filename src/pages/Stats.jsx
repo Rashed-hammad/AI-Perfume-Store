@@ -60,6 +60,10 @@ export default function Stats({ onOpenOrders }) {
   const best = Array.isArray(s.best_sellers) ? s.best_sellers : [];
   const topQty = Math.max(1, ...best.map((b) => Number(b.qty) || 0));
   const byStatus = s.by_status ?? {};
+  // Shop sales are stored as 'delivered'; show them as their own "Sold in shop" count.
+  const shopSold = Number(s.shop_orders) || 0;
+  const statusCount = (st) =>
+    st === 'sold' ? shopSold : st === 'delivered' ? Math.max(0, (byStatus.delivered ?? 0) - shopSold) : byStatus[st] ?? 0;
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-4 pb-16">
@@ -152,10 +156,10 @@ export default function Stats({ onOpenOrders }) {
           <section>
             <h2 className="mb-2 text-sm font-semibold text-muted">{t('stats.byStatus')}</h2>
             <div className="flex flex-wrap gap-2">
-              {[...ORDER_FLOW, 'cancelled'].map((st) => (
+              {[...ORDER_FLOW, 'sold', 'cancelled'].map((st) => (
                 <div key={st} className="flex items-center gap-2 rounded-full border border-line bg-surface py-1 ps-1 pe-3 text-sm">
                   <OrderStatusBadge status={st} />
-                  <span className="font-semibold tabular-nums">{byStatus[st] ?? 0}</span>
+                  <span className="font-semibold tabular-nums">{statusCount(st)}</span>
                 </div>
               ))}
             </div>
